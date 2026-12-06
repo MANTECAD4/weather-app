@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { getLocationReverse } from "../actions/get-location-reverse";
 import { useHandleError } from "../providers/app-state/useHandleError";
 import { askLocation } from "../actions/ask-location";
@@ -15,32 +15,35 @@ export const useInitiApp = () => {
     [locationCoordinates],
   );
 
-  const onAskLocationSucess: PositionCallback = async (position) => {
-    const {
-      coords: { latitude, longitude },
-    } = position;
-    setLocationCoordinates({ latitude, longitude });
+  const onAskLocationSucess: PositionCallback = useCallback(
+    async (position) => {
+      const {
+        coords: { latitude, longitude },
+      } = position;
+      setLocationCoordinates({ latitude, longitude });
 
-    const geocodingReverseResponse = await getLocationReverse({
-      latitude,
-      longitude,
-    });
+      const geocodingReverseResponse = await getLocationReverse({
+        latitude,
+        longitude,
+      });
 
-    const currentLocationDetails = [
-      geocodingReverseResponse.principalSubdivision,
-      geocodingReverseResponse.countryName,
-    ].join(", ");
+      const currentLocationDetails = [
+        geocodingReverseResponse.principalSubdivision,
+        geocodingReverseResponse.countryName,
+      ].join(", ");
 
-    setName(geocodingReverseResponse.city);
-    setLocationDetails(currentLocationDetails);
-  };
+      setName(geocodingReverseResponse.city);
+      setLocationDetails(currentLocationDetails);
+    },
+    [setLocationCoordinates, setName, setLocationDetails],
+  );
 
-  const onAskLocationError: PositionErrorCallback = () => {
+  const onAskLocationError: PositionErrorCallback = useCallback(() => {
     console.log("Access to location denied");
-  };
+  }, []);
 
   useEffect(() => {
     askLocation(onAskLocationSucess, onAskLocationError);
-  }, [askLocation]);
+  }, [onAskLocationSucess, onAskLocationError]);
   return { hasError, hasContent, error };
 };
